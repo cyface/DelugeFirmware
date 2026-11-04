@@ -51,8 +51,8 @@ public:
 	/// The OscTypes offered by this menu, in display order. Indexes into this list are the Selection's values.
 	deluge::vector<OscType> visibleTypes() const {
 		deluge::vector<OscType> types = {
-		    OscType::SINE, OscType::TRIANGLE,     OscType::SQUARE,    OscType::ANALOG_SQUARE,
-		    OscType::SAW,  OscType::ANALOG_SAW_2, OscType::WAVETABLE,
+		    OscType::SINE, OscType::TRIANGLE,     OscType::SQUARE,   OscType::ANALOG_SQUARE,
+		    OscType::SAW,  OscType::ANALOG_SAW_2, OscType::SUPERSAW, OscType::WAVETABLE,
 		};
 		if (soundEditor.currentSound->getSynthMode() == SynthMode::RINGMOD) {
 			return types;
@@ -143,6 +143,9 @@ public:
 			case OscType::ANALOG_SAW_2:
 				options.emplace_back(l10n::getView(STRING_FOR_ANALOG_SAW));
 				break;
+			case OscType::SUPERSAW:
+				options.emplace_back(l10n::getView(STRING_FOR_SUPERSAW));
+				break;
 			case OscType::WAVETABLE:
 				options.emplace_back(l10n::getView(STRING_FOR_WAVETABLE));
 				break;
@@ -204,6 +207,7 @@ public:
 				return OLED::squareIcon;
 			case OscType::SAW:
 			case OscType::ANALOG_SAW_2:
+			case OscType::SUPERSAW:
 				return OLED::sawIcon;
 			case OscType::SAMPLE:
 				return OLED::sampleIcon;
@@ -220,11 +224,11 @@ public:
 
 		image.drawIconCentered(icon, slot.start_x, slot.width, slot.start_y + kHorizontalMenuSlotYOffset + 2);
 
-		if (osc_type == OscType::ANALOG_SQUARE || osc_type == OscType::ANALOG_SAW_2) {
+		if (osc_type == OscType::ANALOG_SQUARE || osc_type == OscType::ANALOG_SAW_2 || osc_type == OscType::SUPERSAW) {
 			const int32_t x = slot.start_x + 4;
 			constexpr int32_t y = OLED_MAIN_HEIGHT_PIXELS - kTextSpacingY - 8;
 			image.clearAreaExact(x - 1, y - 1, x + kTextSpacingX + 1, y + kTextSpacingY + 1);
-			image.drawChar('A', x, y, kTextSpacingX, kTextSpacingY);
+			image.drawChar(osc_type == OscType::SUPERSAW ? 'S' : 'A', x, y, kTextSpacingX, kTextSpacingY);
 		}
 	}
 

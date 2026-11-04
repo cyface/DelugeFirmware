@@ -164,7 +164,7 @@ public:
 			valueBuf.append(l10n::get(l10n::String::STRING_FOR_BOTTOM));
 		}
 		else {
-			char boundName[8];
+			char boundName[kNoteCodeStringBufferSize];
 			rangeBoundToString(source.ranges.getElement(rangeIndex - 1)->topNote + 1, boundName);
 			valueBuf.append(boundName);
 		}
@@ -175,7 +175,7 @@ public:
 			valueBuf.append("top");
 		}
 		else {
-			char boundName[8];
+			char boundName[kNoteCodeStringBufferSize];
 			rangeBoundToString(source.ranges.getElement(rangeIndex)->topNote, boundName);
 			valueBuf.append(boundName);
 		}
