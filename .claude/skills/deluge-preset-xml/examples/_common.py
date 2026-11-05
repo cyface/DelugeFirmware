@@ -13,8 +13,7 @@ import deluge_preset as dp  # noqa: F401  (re-exported for the examples)
 def staging_root():
     """Where the examples write. Mirrors the SD card: KITS/, SYNTHS/, SAMPLES/ underneath.
 
-    Override with DELUGE_STAGING=/path (e.g. the DelugEmu card at
-    ~/Library/Application Support/DelugEmu/sdcard_rw to test-load straight away).
+    Override with DELUGE_STAGING=/path. To test-load the result, use ../verify_in_emulator.py.
     """
     root = os.environ.get("DELUGE_STAGING") or os.path.expanduser("~/deluge-staging")
     os.makedirs(root, exist_ok=True)

@@ -13,7 +13,9 @@ patcher arithmetic, and run its `validate()` before anything touches a card.
 Files here:
 
 - `deluge_preset.py` - the module (stdlib only; runs anywhere `dbt` runs).
-- `test_deluge_preset.py` - `python3 -m unittest test_deluge_preset`.
+- `verify_in_emulator.py` - loads a preset in DelugEmu through the emulator's Python library.
+- `test_deluge_preset.py`, `test_verify_in_emulator.py` - `python3 -m unittest discover` in this
+  directory.
 - `examples/plaits_drums_kit.py` - synth-drum kit from the Plaits drum models (fork only).
 - `examples/sample_kit_velocity_ladder.py` - sample kit with velocity layers + humanisation.
 - `examples/multisample_piano_crossfade.py` - multisample synth, single layer and a
@@ -39,40 +41,43 @@ Every example runs with no arguments and writes to `$DELUGE_STAGING` (default
    print it; stop on errors. Write `<staging>/SYNTHS/Name.XML` or `<staging>/KITS/Name.XML`.
    Sample paths inside the file are relative to the card ROOT (`SAMPLES/...`) even when the
    preset lives in a subfolder like `KITS/Tim/`.
-4. **Verify in DelugEmu** (see memory notes `delugemu-launch`, `delugemu-testing`,
-   `delugemu-ui-driving`). The emulator's card is
-   `~/Library/Application Support/DelugEmu/sdcard_rw/` with `SYNTHS/`, `KITS/`, `SAMPLES/`.
-   - `pkill -f DelugEmu` first and re-check with `pgrep`: a running instance snapshots the
-     card at launch and writes it back on exit, clobbering anything copied in meanwhile.
-   - Copy the XML and its samples in. Name the test preset so it sorts FIRST in its folder
-     (e.g. `KITS/! MYKIT.XML`): pressing KIT (`w`) loads the first kit; for a synth press
-     KIT then SYNTH (`q`) to swap to the first synth. Browsing to a specific name over QMP
-     is fiddly.
-   - Launch: `/Applications/DelugEmu.app/Contents/MacOS/DelugEmu <deluge.bin> --display
-     none -- -qmp unix:/tmp/dz_qmp.sock,server,nowait`. The classic boot signal
-     `rza1l-ssif: tx-render-head auto-detected` in
-     `~/Library/Application Support/DelugEmu/delugemu.log` did NOT appear in the 2026-08-27
-     runs (coreaudio backend, no `--audio wav`), and the launcher's own "SSIF audio bounded
-     by auto-detected firmware render head" line is a false match for it. Wait for
-     "Launching deluge machine" in the log, then ~75 s (the 700 MB card image prep can take
-     a minute before that), and confirm readiness with a screendump. The boot song opens
-     the FIRST preset in `SYNTHS/`, so a sorted-first synth is already loaded at boot.
-   - Over QMP send `input-send-event` key `w` (and `q`), wait 4 s, `human-monitor-command`
-     `screendump x.ppm`, `sips -s format png`, and LOOK at the OLED: it must show the
-     preset name, with no `FILE_CORRUPTED` / `SD card error` popup. Audition pads are
-     sidebar column 17 (`x = 2073 + 119`, `y = 632 + screenRow*119`) if you want audio.
-   - Round-trip check (optional, the strongest one): press SAVE (`s`) then SELECT (`ret`).
-     In clip view that opens SAVE SONG, not save-preset, and writes `SONGS/SONGn.XML`
-     embedding the loaded instrument: the `<sound>` block under `<instruments>` carries
-     the structure (oscs, ranges, lfos, modKnobs, delay, sidechain) and the clip's
-     `<soundParams>` carries defaultParams / envelopes / patchCables. `quit` over QMP so the
-     card is written back, splice the two blocks into one `<sound>` and diff with
-     `deluge_preset.flatten_preset_xml()`. Expected differences only: `endSamplePos` 0 ->
-     the sample length (the loader resolves it), the preset name, and firmware defaults the
-     module omits (`audioCompressor`, `stutter`, `midiOutput`, song attributes). Any other
-     DIFF is a bug. Verified this way on 2026-08-27 for the crossfade example.
-   - Fork-only features need their community toggle ON in
-     `SETTINGS/CommunityFeatures.XML` on the emulator card (the root-level copy is ignored).
+4. **Verify in DelugEmu** with `verify_in_emulator.py`, which drives the emulator through its
+   own Python library (`DelugeSession` in `pylib/delugemu`). See memory notes `delugemu-launch`,
+   `delugemu-testing`. For anything the script doesn't cover, use that library too, not raw QMP:
+   its reference is `docs/scripting.md` in the emulator repo.
+
+   ```bash
+   python3 .claude/skills/deluge-preset-xml/verify_in_emulator.py <staging>/KITS/Name.XML --roundtrip
+   ```
+
+   - It runs on a throwaway copy of the emulator's card, so the real card can't be clobbered and
+     other emulators don't need stopping. On that copy the preset is the only file directly in
+     its folder, named `! Name.XML`, and the `SAMPLES/` above the preset is merged in (`--staging`
+     if it isn't above it). Firmware defaults to `build/Release/deluge.bin` (`--firmware`).
+   - It stops if the app and the library in `~/WebstormProjects/delugemu` (`$DELUGEMU_CLONE`) aren't
+     on the same commit. Update them together. It also fails on any data or prefetch abort.
+   - **LOOK at the `oled.png` it prints: the library can't read text, and exit 0 does not mean a
+     synth loaded.** The screen must show the preset's name, possibly mid-scroll. Verified
+     2026-11-04 with duplicate range bounds, which the firmware rejects as `FILE_CORRUPTED`:
+
+     | Failed load | Exit | Screen |
+     |---|---|---|
+     | Synth | **0** | `SYNTH` / `0`: a default sound, not your preset |
+     | Kit | 1 (the KIT LED never lights) | The synth it was on; no popup by the time it's captured |
+
+   - Audio is off. To audition, pads in sidebar column 17 are `dz.pad_event(17, y, True)`.
+   - **Round trip** (`--roundtrip`, the strongest check). In clip view, SAVE then SELECT writes
+     `SONGS/SONGn.XML` embedding the loaded instrument: the `<sound>` under `<instruments>` holds the
+     structure, and the clip's `<soundParams>` holds the defaultParams, envelopes and patchCables.
+     For a synth the script splices them into `roundtrip.XML`; then run
+     `examples/diff_presets.py <your preset> <roundtrip.XML>`. Expected differences only:
+     `endSamplePos` 0 -> the sample length (the loader resolves it), `name`, `firmwareVersion` and
+     `earliestCompatibleFirmware` only in yours, and firmware defaults the module omits
+     (`audioCompressor`, `stutter`, `midiOutput`, song attributes) only in the song. Any other DIFF
+     is a bug. Verified 2026-11-04 on the crossfade example. For a kit it only prints the song's
+     path, because a kit's rows need splicing differently.
+   - Fork-only features need their community toggle ON in `SETTINGS/CommunityFeatures.XML` on the
+     emulator card, which the throwaway copy inherits (the root-level copy is ignored).
 5. **Copy to the SD card.** Stop all emulators and detach stale `DELUGE` disk images first
    (`diskutil list`), confirm `/Volumes/DELUGE` is the real card (`deluge.bin` at the root,
    no root `CommunityFeatures.XML`), then copy `SYNTHS/`, `KITS/` and `SAMPLES/` over.
