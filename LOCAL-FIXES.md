@@ -13,7 +13,6 @@ v1.3.0 release plus later work (the `v1.3.0` tag itself sits on `release/1.3`, n
 |---|---|---|---|
 | Plugin system | Fixed plugin interface for insert FX and sound sources (`src/deluge/plugin/`). `.dlp` plugin files in `PLUGINS/` on the card load at boot; a misbehaving plugin is identified, BACK at power-on boots without plugins; Settings > Plugins status page. FX side is dormant (no FX registered). | — | `feature/plugin-architecture`, `feature/fx-plugin-param-bank`, `feature/plugin-loader` |
 | Plaits drum models | Oscillator type DRUM (808/909 kick, snare, hi-hats, cymbal) as a source plugin, with Model/Tone/Decay/Snap menus. Example kits in `contrib/plaits_drums`. | — | `plaits-drum-models`, `feature/plaits-drums-plugin` |
-| Drum velocity layers | Kit drums switch samples by velocity; the sample browser imports a folder as one drum's layers. | Drum Velocity Layers | `feature/drum-velocity-layers` |
 | Chord library keyboard | Chord sets from `CHORDS/*.XML` (Default, Jazz, Progressions in `contrib/sd_card/CHORDS`), control column with lead mode and octave pads, split mode (degree chords + fourths grid), in-key roots, follows key changes. | — | `feature/jazz-chord-library`, `feature/chord-library-control-column`, `feature/chord-library-shared-table`, `feature/chord-library-split` |
 | Battery level | Fixes 100% while plugged in, recalibrates the scale, ignores the boot transient. | — | `claude/battery-level-global-settings-w1nrjl` |
 | Unarmed clip brightness | Grid view brightness for unarmed clips: Dim / Medium / Bright. | Grid Unarmed Clip Brightness | `fix/grid-unarmed-clip-brightness` |
@@ -45,10 +44,11 @@ v1.3.0 release plus later work (the `v1.3.0` tag itself sits on `release/1.3`, n
 - **Contrib**: rows sidecar web app (`contrib/rows_sidecar`), `contrib/usb_midi_stress/smsysex_pipeline_stress.py`, Plaits example kits, chord set XMLs; `scripts/export_chord_libraries.py`.
 - **Unit tests**: chord library mock; chord tests updated for the larger chord capacity.
 - **CI**: on forks the website format check fails instead of running autofix.ci.
-- **Docs**: `CLAUDE.md`, this file, `docs/audio-clips-and-looping.md`, `docs/dev/authoring_kits_and_songs.md`, design notes for velocity layers and the rows sidecar, `docs/website-docs-plan.md`, drum model website/menu pages.
+- **Docs**: `CLAUDE.md`, this file, `docs/audio-clips-and-looping.md`, `docs/dev/authoring_kits_and_songs.md`, design notes for the rows sidecar, `docs/website-docs-plan.md`, drum model website/menu pages.
 
 ## Parked on a branch (removed from local-fixes)
 
+- **Drum velocity layers** (community feature Drum Velocity Layers, `rangeTopVelocity` on kit-drum sample ranges) — on `feature/drum-velocity-layers` @ `8ffd7c94a`. Removed 2026-12-10 in favour of upstream's velocity layers / round-robin variants (#4996), which use a different XML format. To restore: revert the removal commit ("Remove local drum velocity layers in favour of upstream #4996").
 - **Tape saturation** (insert FX, v2 with Head Bump) — on `feature/plugin-architecture` @ `9121e796d`. Removed 2026-10-28 (`70af7b965`). To restore: revert that commit (re-merging the branch won't bring it back).
 
 ## Upstreamed (in history here, but no longer a difference)

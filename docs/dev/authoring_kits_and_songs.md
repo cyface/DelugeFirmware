@@ -71,9 +71,10 @@ Note also that a one-sample oscillator writes **no** `<sampleRanges>` wrapper â€
 `<zone>` go straight on `<osc1>`. The last range omits `rangeTopVelocity`, which defaults it to
 32767 so it catches velocity 127. Duplicate bounds are rejected as `FILE_CORRUPTED`.
 
-Velocity-keyed ranges require the `drumVelocityLayers` community feature; see
-[drum_velocity_layers.md](drum_velocity_layers.md). With it off, every row plays only the layer
-covering `kNoteForDrum` = 60 (`definitions_cxx.hpp:1006`).
+**Out of date:** `rangeTopVelocity` ranges were the format of the local Drum Velocity Layers
+feature, removed from `local-fixes` on 2026-12-10 in favour of upstream's velocity layers /
+round-robin variants (#4996, see `website/src/content/docs/features/round_robin_sample_variants.mdx`),
+which store velocity bands per round-robin slot instead. The firmware no longer reads `rangeTopVelocity`.
 
 ## Time and tempo
 

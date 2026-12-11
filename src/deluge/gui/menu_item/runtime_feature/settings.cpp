@@ -76,7 +76,6 @@ SettingToggle menuShowBatteryLevel(RuntimeFeatureSettingType::ShowBatteryLevel);
 RoundedCornersSettingToggle menuRoundedCorners(RuntimeFeatureSettingType::RoundedCorners);
 SettingToggle menuSysexPresetReload(RuntimeFeatureSettingType::SysexPresetReload);
 Setting menuGridUnarmedClipBrightness(RuntimeFeatureSettingType::GridUnarmedClipBrightness);
-SettingToggle menuDrumVelocityLayers(RuntimeFeatureSettingType::DrumVelocityLayers);
 SettingToggle menuSysexLiveEdit(RuntimeFeatureSettingType::SysexLiveEdit);
 Setting menuShortcutOverlay(RuntimeFeatureSettingType::ShortcutOverlay);
 
@@ -108,7 +107,6 @@ std::array<MenuItem*, RuntimeFeatureSettingType::MaxElement - kNonTopLevelSettin
     &menuShowBatteryLevel,
     &menuSysexPresetReload,
     &menuGridUnarmedClipBrightness,
-    &menuDrumVelocityLayers,
     &menuSysexLiveEdit,
     &menuShortcutOverlay};
 
