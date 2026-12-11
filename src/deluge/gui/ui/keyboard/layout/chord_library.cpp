@@ -27,6 +27,7 @@
 #include "hid/display/display.h"
 #include "io/debug/log.h"
 #include "model/settings/runtime_feature_settings.h"
+#include "model/song/note_spelling.h"
 #include "printf.h"
 #include "util/functions.h"
 #include <cctype>
@@ -217,14 +218,14 @@ void KeyboardLayoutChordLibrary::evaluatePads(PressedPad presses[kMaxNumKeyboard
 		if (usingLeadMode()) {
 			uint8_t note = noteFromLeadCoords(pressed.x, pressed.y);
 			drawChordName(note);
-			enableNote(note, velocity);
+			enableNote(note, velocityFor(pressed));
 			continue;
 		}
 
 		if (isSplitLeadColumn(pressed.x)) {
 			uint8_t note = noteFromSplitLeadCoords(pressed.x, pressed.y);
 			drawChordName(note);
-			enableNote(note, velocity);
+			enableNote(note, velocityFor(pressed));
 			continue;
 		}
 		if (!isChordColumn(pressed.x)) {
@@ -248,7 +249,7 @@ void KeyboardLayoutChordLibrary::evaluatePads(PressedPad presses[kMaxNumKeyboard
 			drawChordName(notes[0], name ? name : "", name ? "" : diatonicShapes[pressed.y].name);
 
 			for (int32_t i = 0; i < count; ++i) {
-				enableNote(notes[i], velocity);
+				enableNote(notes[i], velocityFor(pressed));
 			}
 			continue;
 		}
@@ -263,7 +264,7 @@ void KeyboardLayoutChordLibrary::evaluatePads(PressedPad presses[kMaxNumKeyboard
 			if (offset == NONE) {
 				continue;
 			}
-			enableNote(noteFromCoords(pressed.x) + offset, velocity);
+			enableNote(noteFromCoords(pressed.x) + offset, velocityFor(pressed));
 		}
 	}
 
@@ -322,7 +323,7 @@ void KeyboardLayoutChordLibrary::popupLibraryName() {
 void KeyboardLayoutChordLibrary::popupOctave() {
 	char noteName[8] = {0};
 	char longText[32];
-	noteCodeToString(bottomNote(), noteName, nullptr, true);
+	noteCodeToString(bottomNote(), noteName, nullptr, true, useSharpsForNoteNames());
 	// Naming this "Octave" invited reading it as the key, which it is not - it is where the grid starts
 	sprintf(longText, "Bottom left: %s", noteName);
 
@@ -732,7 +733,7 @@ void KeyboardLayoutChordLibrary::renderControlColumn(RGB image[][kDisplayWidth +
 void KeyboardLayoutChordLibrary::drawChordName(int16_t noteCode, const char* chordName, const char* voicingName) {
 	char noteName[3] = {0};
 	int32_t isNatural = 1; // gets modified inside noteCodeToString to be 0 if sharp.
-	noteCodeToString(noteCode, noteName, &isNatural, false);
+	noteCodeToString(noteCode, noteName, &isNatural, false, useSharpsForNoteNames());
 
 	char fullChordName[300];
 

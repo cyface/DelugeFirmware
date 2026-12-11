@@ -31,6 +31,7 @@
 #include "model/model_stack.h"
 #include "model/note/note_row.h"
 #include "model/settings/runtime_feature_settings.h"
+#include "model/song/note_spelling.h"
 #include "model/song/song.h"
 #include "playback/playback_handler.h"
 #include "processing/audio_output.h"
@@ -673,7 +674,10 @@ void smSysex::readBlock(MIDICable& cable, JsonDeserializer& reader) {
 		errCode = FRESULT::FR_NOT_ENABLED;
 	}
 	UINT actuallyRead = 0;
-	uint8_t* srcAddr = (uint8_t*)addr;
+	// Only ever send from our own buffer, and only what was read into it. addr is a position in the file, not memory
+	uint8_t* srcAddr = nullptr;
+	uint32_t sizeRequested = size;
+	size = 0;
 	if (errCode == FRESULT::FR_OK) {
 		if (!readBlockBuffer && fp) {
 			readBlockBuffer = (uint8_t*)GeneralMemoryAllocator::get().allocLowSpeed(blockBufferMax);
@@ -686,7 +690,7 @@ void smSysex::readBlock(MIDICable& cable, JsonDeserializer& reader) {
 				errCode = f_lseek(&fp->file, addr);
 			}
 			if (errCode == FRESULT::FR_OK) {
-				errCode = f_read(&fp->file, readBlockBuffer, size, &actuallyRead);
+				errCode = f_read(&fp->file, readBlockBuffer, sizeRequested, &actuallyRead);
 				size = actuallyRead;
 				srcAddr = readBlockBuffer;
 				fp->fPosition = addr + actuallyRead;
@@ -695,9 +699,9 @@ void smSysex::readBlock(MIDICable& cable, JsonDeserializer& reader) {
 				D_PRINTLN("lseek issue: %d", errCode);
 			}
 		}
-	}
-	else {
-		size = 0;
+		else if (fp) {
+			errCode = FRESULT::FR_NOT_ENOUGH_CORE;
+		}
 	}
 	startReply(jWriter, reader);
 	jWriter.writeOpeningTag("^read", false, true);
@@ -1267,7 +1271,7 @@ void writeViewClipRow(InstrumentClip* clip, bool isKit, int32_t y, int32_t textR
 		}
 	}
 	else {
-		noteCodeToString(yNote, generated);
+		noteCodeToString(yNote, generated, nullptr, true, useSharpsForNoteNames());
 		name = generated;
 		// Likewise every row of a melodic clip is a note.
 	}

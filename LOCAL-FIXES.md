@@ -4,7 +4,7 @@ What this branch adds on top of upstream `main`. This file only exists on `local
 like `CLAUDE.md`. Update it whenever a branch is merged in, a feature is removed, or upstream
 absorbs something. Source branches are listed so a feature can be traced or re-cut for a PR.
 
-Last synced with upstream main: `1dfc5839c` (2026-11-04). That main contains everything in the
+Last synced with upstream main: `8a1f390f4` (2026-12-10). That main contains everything in the
 v1.3.0 release plus later work (the `v1.3.0` tag itself sits on `release/1.3`, not on main).
 
 ## Firmware features

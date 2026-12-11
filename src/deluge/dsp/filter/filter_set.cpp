@@ -18,6 +18,7 @@
 #include "dsp/filter/filter_set.h"
 #include "definitions_cxx.hpp"
 #include "model/global_effectable/output_stage_gain.h"
+#include "processing/engines/audio_engine.h"
 
 namespace deluge::dsp::filter {
 
@@ -69,6 +70,12 @@ q31_t tempRenderBuffer[SSI_TX_BUFFER_NUM_SAMPLES * 2]; // * 2 to accomodate ster
 }
 [[gnu::hot]] void FilterSet::renderLong(q31_t* startSample, q31_t* endSample, int32_t numSamples,
                                         int32_t sampleIncrememt) {
+	// A lowpass gate comes last, after any HPF, whatever the route: it's the voice's VCA too, run by its output loop
+	// (Voice::render). So the HPF alone runs here (and renderLPFLong never sees the gate)
+	if (isLPGOn()) {
+		renderHPFLong(startSample, endSample, sampleIncrememt);
+		return;
+	}
 	switch (routing_) {
 	case FilterRoute::HIGH_TO_LOW:
 
@@ -100,6 +107,10 @@ q31_t tempRenderBuffer[SSI_TX_BUFFER_NUM_SAMPLES * 2]; // * 2 to accomodate ster
 }
 // expects to receive an interleaved stereo stream
 [[gnu::hot]] void FilterSet::renderLongStereo(q31_t* startSample, q31_t* endSample) {
+	if (isLPGOn()) { // as renderLong
+		renderHPFLongStereo(startSample, endSample);
+		return;
+	}
 	// Do HPF, if it's on
 	switch (routing_) {
 	case FilterRoute::HIGH_TO_LOW:
@@ -136,13 +147,29 @@ int32_t FilterSet::setConfig(q31_t lpfFrequency, q31_t lpfResonance, FilterMode 
                              q31_t hpfFrequency, q31_t hpfResonance, FilterMode hpfmode, q31_t hpfMorph,
                              q31_t filterGain, FilterRoute routing, bool adjustVolumeForHPFResonance,
                              q31_t* overallOscAmplitude) {
+	// Insanely, having changes happen in the small bytes too often causes rustling
+	hpfResonance = (hpfResonance >> 21) << 21;
+
+	ConfigArgs args{lpfFrequency,
+	                lpfResonance,
+	                lpfMorph,
+	                hpfFrequency,
+	                hpfResonance,
+	                hpfMorph,
+	                filterGain,
+	                lpfmode,
+	                hpfmode,
+	                routing,
+	                lpfmode == FilterMode::TRANSISTOR_24DB_DRIVE && AudioEngine::cpuDireness < 14};
+	if (configValid_ && args == lastConfig_) {
+		return lastFilterGain_;
+	}
+
 	LPFOn = lpfmode != FilterMode::OFF;
 	HPFOn = hpfmode != FilterMode::OFF;
 	lpfMode_ = lpfmode;
 	hpfMode_ = hpfmode;
 	routing_ = routing;
-	// Insanely, having changes happen in the small bytes too often causes rustling
-	hpfResonance = (hpfResonance >> 21) << 21;
 
 	if (LPFOn) {
 		if ((lpfMode_ == FilterMode::SVF_BAND) || (lpfMode_ == FilterMode::SVF_NOTCH)) {
@@ -150,6 +177,12 @@ int32_t FilterSet::setConfig(q31_t lpfFrequency, q31_t lpfResonance, FilterMode 
 				lpfilter.svf.reset(lastLPFMode_ == FilterMode::OFF);
 			}
 			filterGain = lpfilter.svf.configure(lpfFrequency, lpfResonance, lpfMode_, lpfMorph, filterGain);
+		}
+		else if (lpfMode_ == FilterMode::LPG) {
+			if (SpecificFilter(lastLPFMode_).getFamily() != FilterFamily::LPG) {
+				lpfilter.lpg.reset(lastLPFMode_ == FilterMode::OFF);
+			}
+			filterGain = lpfilter.lpg.configure(lpfFrequency, lpfResonance, lpfMode_, lpfMorph, filterGain);
 		}
 		else {
 			if (SpecificFilter(lastLPFMode_).getFamily() != FilterFamily::LP_LADDER) {
@@ -189,6 +222,9 @@ int32_t FilterSet::setConfig(q31_t lpfFrequency, q31_t lpfResonance, FilterMode 
 		lastHPFMode_ = FilterMode::OFF;
 	}
 
+	lastConfig_ = args;
+	lastFilterGain_ = filterGain;
+	configValid_ = true;
 	return filterGain;
 }
 
