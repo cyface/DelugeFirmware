@@ -61,13 +61,9 @@ PLACE_SDRAM_DATA std::array<MenuItem*, 2> child5 = {
 PLACE_SDRAM_BSS HorizontalMenu recorderMenu{STRING_FOR_SAMPLE_RECORDER, child5};
 PLACE_SDRAM_BSS osc::Type osc0TypeMenu{STRING_FOR_TYPE, STRING_FOR_OSC_TYPE_MENU_TITLE, 0};
 PLACE_SDRAM_BSS FileSelector deluge::gui::menu_item::file0SelectorMenu{STRING_FOR_FILE_BROWSER, 0};
-PLACE_SDRAM_BSS osc::drum::Model osc0DrumModelMenu{STRING_FOR_MODEL, STRING_FOR_OSC_DRUM_MODEL_MENU_TITLE, 0};
 PLACE_SDRAM_BSS sample::Transpose source0TransposeMenu{STRING_FOR_TRANSPOSE, STRING_FOR_OSC_TRANSPOSE_MENU_TITLE, params::LOCAL_OSC_A_PITCH_ADJUST, 0};
 PLACE_SDRAM_BSS osc::source::WaveIndex source0WaveIndexMenu{STRING_FOR_WAVE_INDEX, STRING_FOR_OSC_WAVE_IND_MENU_TITLE, params::LOCAL_OSC_A_WAVE_INDEX, 0};
 PLACE_SDRAM_BSS osc::PulseWidth osc0PulseWidthMenu{STRING_FOR_PULSE_WIDTH, STRING_FOR_OSC_P_WIDTH_MENU_TITLE, params::LOCAL_OSC_A_PHASE_WIDTH, 0};
-PLACE_SDRAM_BSS osc::drum::Tone osc0DrumToneMenu{STRING_FOR_DRUM_TONE, STRING_FOR_OSC_DRUM_TONE_MENU_TITLE, params::LOCAL_OSC_A_PHASE_WIDTH, 0};
-PLACE_SDRAM_BSS osc::drum::Decay osc0DrumDecayMenu{STRING_FOR_DECAY, STRING_FOR_OSC_DRUM_DECAY_MENU_TITLE, params::LOCAL_OSC_A_WAVE_INDEX, 0};
-PLACE_SDRAM_BSS osc::drum::Snap osc0DrumSnapMenu{STRING_FOR_DRUM_SNAPPY, STRING_FOR_OSC_DRUM_SNAP_MENU_TITLE, params::LOCAL_CARRIER_0_FEEDBACK, 0};
 PLACE_SDRAM_BSS osc::source::Feedback source0FeedbackMenu{STRING_FOR_FEEDBACK, STRING_FOR_CARRIER_FEED_MENU_TITLE, params::LOCAL_CARRIER_0_FEEDBACK, 0};
 PLACE_SDRAM_BSS osc::RetriggerPhase osc0PhaseMenu{STRING_FOR_RETRIGGER_PHASE, STRING_FOR_OSC_R_PHASE_MENU_TITLE, 0, false};
 PLACE_SDRAM_BSS sample::Reverse sample0ReverseMenu{STRING_FOR_REVERSE, STRING_FOR_SAMP_REVERSE_MENU_TITLE, 0};
@@ -77,16 +73,12 @@ PLACE_SDRAM_BSS sample::PitchSpeed sample0PitchSpeedMenu{STRING_FOR_PITCH_SPEED,
 PLACE_SDRAM_BSS sample::Interpolation sample0InterpolationMenu{STRING_FOR_INTERPOLATION, STRING_FOR_SAMP_INTERP_MENU_TITLE, 0};
 PLACE_SDRAM_BSS sample::Start sample0StartMenu{STRING_FOR_START_POINT, 0};
 PLACE_SDRAM_BSS sample::End sample0EndMenu{STRING_FOR_END_POINT, 0};
-PLACE_SDRAM_DATA std::array<MenuItem*, 18> child6 = {
+PLACE_SDRAM_DATA std::array<MenuItem*, 14> child6 = {
     &osc0TypeMenu,
     &deluge::gui::menu_item::file0SelectorMenu,
-    &osc0DrumModelMenu,
     &source0TransposeMenu,
     &source0WaveIndexMenu,
     &osc0PulseWidthMenu,
-    &osc0DrumToneMenu,
-    &osc0DrumDecayMenu,
-    &osc0DrumSnapMenu,
     &source0FeedbackMenu,
     &osc0PhaseMenu,
     &sample0ReverseMenu,
@@ -100,13 +92,9 @@ PLACE_SDRAM_DATA std::array<MenuItem*, 18> child6 = {
 PLACE_SDRAM_BSS submenu::ActualSource source0Menu{STRING_FOR_OSCILLATOR_1, child6, 0};
 PLACE_SDRAM_BSS osc::Type osc1TypeMenu{STRING_FOR_TYPE, STRING_FOR_OSC_TYPE_MENU_TITLE, 1};
 PLACE_SDRAM_BSS FileSelector deluge::gui::menu_item::file1SelectorMenu{STRING_FOR_FILE_BROWSER, 1};
-PLACE_SDRAM_BSS osc::drum::Model osc1DrumModelMenu{STRING_FOR_MODEL, STRING_FOR_OSC_DRUM_MODEL_MENU_TITLE, 1};
 PLACE_SDRAM_BSS sample::Transpose source1TransposeMenu{STRING_FOR_TRANSPOSE, STRING_FOR_OSC_TRANSPOSE_MENU_TITLE, params::LOCAL_OSC_A_PITCH_ADJUST, 1};
 PLACE_SDRAM_BSS osc::source::WaveIndex source1WaveIndexMenu{STRING_FOR_WAVE_INDEX, STRING_FOR_OSC_WAVE_IND_MENU_TITLE, params::LOCAL_OSC_A_WAVE_INDEX, 1};
 PLACE_SDRAM_BSS osc::PulseWidth osc1PulseWidthMenu{STRING_FOR_PULSE_WIDTH, STRING_FOR_OSC_P_WIDTH_MENU_TITLE, params::LOCAL_OSC_A_PHASE_WIDTH, 1};
-PLACE_SDRAM_BSS osc::drum::Tone osc1DrumToneMenu{STRING_FOR_DRUM_TONE, STRING_FOR_OSC_DRUM_TONE_MENU_TITLE, params::LOCAL_OSC_A_PHASE_WIDTH, 1};
-PLACE_SDRAM_BSS osc::drum::Decay osc1DrumDecayMenu{STRING_FOR_DECAY, STRING_FOR_OSC_DRUM_DECAY_MENU_TITLE, params::LOCAL_OSC_A_WAVE_INDEX, 1};
-PLACE_SDRAM_BSS osc::drum::Snap osc1DrumSnapMenu{STRING_FOR_DRUM_SNAPPY, STRING_FOR_OSC_DRUM_SNAP_MENU_TITLE, params::LOCAL_CARRIER_0_FEEDBACK, 1};
 PLACE_SDRAM_BSS osc::source::Feedback source1FeedbackMenu{STRING_FOR_FEEDBACK, STRING_FOR_CARRIER_FEED_MENU_TITLE, params::LOCAL_CARRIER_0_FEEDBACK, 1};
 PLACE_SDRAM_BSS osc::RetriggerPhase osc1PhaseMenu{STRING_FOR_RETRIGGER_PHASE, STRING_FOR_OSC_R_PHASE_MENU_TITLE, 1, false};
 PLACE_SDRAM_BSS sample::Reverse sample1ReverseMenu{STRING_FOR_REVERSE, STRING_FOR_SAMP_REVERSE_MENU_TITLE, 1};
@@ -116,16 +104,12 @@ PLACE_SDRAM_BSS sample::PitchSpeed sample1PitchSpeedMenu{STRING_FOR_PITCH_SPEED,
 PLACE_SDRAM_BSS sample::Interpolation sample1InterpolationMenu{STRING_FOR_INTERPOLATION, STRING_FOR_SAMP_INTERP_MENU_TITLE, 1};
 PLACE_SDRAM_BSS sample::Start sample1StartMenu{STRING_FOR_START_POINT, 1};
 PLACE_SDRAM_BSS sample::End sample1EndMenu{STRING_FOR_END_POINT, 1};
-PLACE_SDRAM_DATA std::array<MenuItem*, 18> child7 = {
+PLACE_SDRAM_DATA std::array<MenuItem*, 14> child7 = {
     &osc1TypeMenu,
     &deluge::gui::menu_item::file1SelectorMenu,
-    &osc1DrumModelMenu,
     &source1TransposeMenu,
     &source1WaveIndexMenu,
     &osc1PulseWidthMenu,
-    &osc1DrumToneMenu,
-    &osc1DrumDecayMenu,
-    &osc1DrumSnapMenu,
     &source1FeedbackMenu,
     &osc1PhaseMenu,
     &sample1ReverseMenu,

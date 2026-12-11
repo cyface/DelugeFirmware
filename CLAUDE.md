@@ -16,10 +16,13 @@ Tim's fork of the Synthstrom Audible Deluge firmware (C++, ARM bare-metal).
   push to `origin`, then merge `main` into `local-fixes`.
 - New fixes/features get their own branch **cut from `main`** (so they stay PR-able
   upstream), then get **merged** into `local-fixes`.
-- **Plugin work (new insert FX, source plugins, loader) branches from `feature/plugin-architecture`,
+- **Plugin work (new insert FX, loader) branches from `feature/plugin-architecture`,
   not from `main`.** That branch (cut from `main`) is the tier-1 plugin ABI: `src/deluge/plugin/`
   (ABI header, host API, param bank, freestanding-blob check, README) with tape saturation as the
   reference FX. Its content is already in `local-fixes`, so a branch stacked on it merges cleanly.
+  Do not cut new work from `feature/plugin-loader`: it still carries the Plaits drums and the
+  source-plugin host, removed from `local-fixes` on 2026-12-10. Re-merging it brings them back; if a
+  merge hits modify/delete conflicts in drum or source-plugin files, keep the deletion.
   Read `src/deluge/plugin/README.md` first; adding an FX is kernel + descriptor + one registry
   line + bumping `params::kNumFxPluginParams`.
 - `local-fixes` is the accumulator branch that gets built and flashed to hardware.

@@ -18,7 +18,7 @@
 /*
  * Offline tool: print the built-in plugin descriptors as JSON, so pack_dlp.py can turn one into a .dlp without a
  * second, hand-maintained copy of the same names and sizes. Built and run on the development machine (it needs
- * nothing from the firmware but plugin_abi.h and the two builtin_*.h descriptor headers).
+ * nothing from the firmware but plugin_abi.h and builtin_fx.h).
  *
  * The only thing here that is not already in a descriptor is the *name* of each entry point - a descriptor holds
  * the function pointer, and the packer needs the ELF symbol to look up in the linked kernel. Each name below is
@@ -28,7 +28,7 @@
  *   c++ -std=c++20 -I src/deluge dump_builtin_descriptors.cpp <kernels>.c -o dump_builtin_descriptors
  */
 #include "plugin/host/builtin_fx.h"
-#include "plugin/host/builtin_sources.h"
+#include "plugin/plugin_abi.h"
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -63,14 +63,8 @@ struct SourceRecord {
 // No built-in insert FX on this branch (tape saturation lives on feature/plugin-architecture).
 constexpr std::array<FxRecord, 0> kFxRecords{};
 
-static_assert(builtin::kPlaitsDrums.init == plaits_drums_init);
-static_assert(builtin::kPlaitsDrums.trigger == plaits_drums_trigger);
-static_assert(builtin::kPlaitsDrums.render == plaits_drums_render);
-
-constexpr SourceRecord kSourceRecords[] = {
-    {&builtin::kPlaitsDrums, "src/deluge/plugin/source/plaits_drums.c", "src/deluge/plugin/source/plaits_drums.h",
-     "sizeof(PlaitsDrumsVoice)", "plaits_drums_init", "plaits_drums_trigger", "plaits_drums_render"},
-};
+// No built-in source plugins either (the Plaits drums were removed from local-fixes on 2026-12-10).
+constexpr std::array<SourceRecord, 0> kSourceRecords{};
 
 void printJsonString(const char* text) {
 	if (text == nullptr) {

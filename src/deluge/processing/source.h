@@ -46,7 +46,6 @@ public:
 
 	DxPatch* dxPatch;
 	bool dxPatchChanged = false;
-	uint8_t drumModel = 0; // Only used when oscType == OscType::DRUM: model index of the drum source plugin
 	SampleRepeatMode repeatMode;
 
 	int8_t timeStretchAmount;

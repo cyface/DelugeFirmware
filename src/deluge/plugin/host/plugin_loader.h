@@ -85,12 +85,10 @@ struct PluginLoadRecord {
 	char faultText[20];
 };
 
-/// The most one .dlp may be, and the most files the scan looks at (both generous: the two reference kernels are
-/// 1.6 KB and 9.5 KB).
+/// The most one .dlp may be, and the most files the scan looks at (both generous: the two reference kernels, tape
+/// saturation and the Plaits drums, were 1.6 KB and 9.5 KB).
 inline constexpr uint32_t kMaxPluginFileBytes = 64 * 1024;
 inline constexpr uint32_t kMaxPluginFiles = 8;
-/// Most models a loaded source plugin may declare (the built-in drum plugin has 6).
-inline constexpr uint32_t kMaxLoadedSourceModels = 16;
 
 /// What to call a status where a person will read it (the Settings > Plugins list).
 const char* describe(PluginLoadStatus status);

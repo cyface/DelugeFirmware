@@ -44,8 +44,8 @@ public:
 		size_t lines = static_cast<size_t>((OLED_MAIN_HEIGHT_PIXELS - yPixel) / kTextSpacingY);
 		size_t shown = report.size() <= lines ? report.size() : (lines > 0 ? lines - 1 : 0);
 		for (const deluge::plugin::PluginLoadRecord& record : report.first(shown)) {
-			// Two columns rather than one run-on line: 128 pixels is about 21 characters, and "plaits_drums.dlp"
-			// alone is 16 of them. The status goes hard against the right edge - it is what you came to read -
+			// Two columns rather than one run-on line: 128 pixels is about 21 characters, and "tape_saturation.dlp"
+			// alone is 19 of them. The status goes hard against the right edge - it is what you came to read -
 			// and the name gets whatever is left, clipped rather than pushing the status off the screen.
 			const char* status = deluge::plugin::describe(record.status);
 			char subject[sizeof(record.file)];
@@ -77,7 +77,7 @@ public:
 	}
 
 private:
-	/// "Drum loaded", or the file name when the file never got far enough to name a plugin. For the 7-segment
+	/// "Tape loaded", or the file name when the file never got far enough to name a plugin. For the 7-segment
 	/// display, which scrolls the whole thing rather than laying it out in columns.
 	static void describeRecord(const deluge::plugin::PluginLoadRecord& record, char* out, size_t size) {
 		deluge::plugin::describeSubject(record, out, size);

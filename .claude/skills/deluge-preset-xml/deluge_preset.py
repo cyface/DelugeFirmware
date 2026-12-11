@@ -65,10 +65,7 @@ OSC_TYPES = (
     "inRight",
     "inStereo",
     "dx7",
-    "drum",
 )
-#: Plaits models for type="drum" (util/functions.cpp drumModelToString). FORK ONLY.
-DRUM_MODELS = ("808kick", "808snare", "hihat", "909kick", "909snare", "hihat2")
 LFO_TYPES = ("square", "saw", "sine", "sah", "rwalk", "warbler", "triangle")
 SYNTH_MODES = ("subtractive", "fm", "ringmod")
 POLYPHONY_MODES = ("auto", "poly", "mono", "legato", "choke")
@@ -103,14 +100,12 @@ PATCH_SOURCES = (
 )
 
 #: Attributes / values only the cyface fork understands. Stock firmware behaviour:
-#:   drumModel + type="drum": stringToOscType("drum") falls back to TRIANGLE - the row
-#:                           loads and plays a triangle wave (silent fallback).
 #:   rangeTopVelocity:       the stock reader does not know the name, so every range keeps
 #:                           topNote 32767, the second one trips the duplicate check and
 #:                           Sound::readTagFromFile returns FILE_CORRUPTED (shown as
 #:                           "SD card error"). NOT a silent fallback.
 #:   tapeSaturation:         unknown defaultParams attribute, skipped (silent).
-FORK_ONLY = {"drumModel", "rangeTopVelocity", "tapeSaturation"}
+FORK_ONLY = {"rangeTopVelocity", "tapeSaturation"}
 
 # ------------------------------------------------------------------- fixed-point helpers
 
@@ -1116,8 +1111,7 @@ def sample_ranges(ranges, keyed="note"):
 class Osc:
     """<osc1> / <osc2> (Sound::writeSourceToFile).
 
-    type: one of OSC_TYPES. For "sample" use set_sample() / set_ranges(); for "drum" pass
-    drum_model (FORK ONLY - stock firmware plays a triangle instead).
+    type: one of OSC_TYPES. For "sample" use set_sample() / set_ranges().
     """
 
     def __init__(
@@ -1126,7 +1120,6 @@ class Osc:
         transpose=0,
         cents=0,
         retrig_phase=-1,
-        drum_model=None,
         loop_mode=LOOP_MODE_CUT,
         reversed=0,
         time_stretch_enable=0,
@@ -1136,17 +1129,10 @@ class Osc:
     ):
         if type not in OSC_TYPES:
             raise PresetError(f"unknown osc type {type!r}")
-        if drum_model is not None and drum_model not in DRUM_MODELS:
-            raise PresetError(
-                "unknown drumModel {!r} (want one of {})".format(
-                    drum_model, ", ".join(DRUM_MODELS)
-                )
-            )
         self.type = type
         self.transpose = int(transpose)
         self.cents = int(cents)
         self.retrig_phase = int(retrig_phase)
-        self.drum_model = drum_model
         self.loop_mode = int(loop_mode)
         self.reversed = int(reversed)
         self.time_stretch_enable = int(time_stretch_enable)
@@ -1229,8 +1215,6 @@ class Osc:
         if tag == "osc2" and self.oscillator_sync:
             attrs.append(("oscillatorSync", 1))
         attrs.append(("retrigPhase", self.retrig_phase))
-        if self.type == "drum" and self.drum_model:
-            attrs.append(("drumModel", self.drum_model))
         return _tag_multiline_open(indent, tag, attrs, self_close=True)
 
 
@@ -1526,10 +1510,6 @@ class Sound:
                 _validate_param_hex(rep, f"envelope{i}.{f}", env[f])
         for k, v in self.equalizer.items():
             _validate_param_hex(rep, f"equalizer.{k}", v)
-        if self.osc1.type == "drum" or self.osc2.type == "drum":
-            rep.note(
-                'uses type="drum" (FORK ONLY: stock firmware plays a triangle wave instead)'
-            )
         for tag, osc in (("osc1", self.osc1), ("osc2", self.osc2)):
             if osc.type != "sample":
                 continue
@@ -1997,7 +1977,7 @@ def flatten_preset_xml(path_or_text):
     """{xpath-ish key: value} for a preset file, for diffing two files semantically.
 
     Handles both the attribute style the device writes now and the old
-    <tag>value</tag> element style (contrib/plaits_drums/make_kits.py). Rows are keyed by
+    <tag>value</tag> element style. Rows are keyed by
     index so order-sensitive things (soundSources, patchCables) still compare.
     """
     import xml.etree.ElementTree as ET

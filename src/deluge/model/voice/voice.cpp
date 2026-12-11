@@ -36,7 +36,6 @@
 #include "modulation/params/param_set.h"
 #include "modulation/patch/patch_cable_set.h"
 #include "playback/playback_handler.h"
-#include "plugin/host/plugin_host.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/live/live_pitch_shifter.h"
 #include "processing/render_wave.h"
@@ -47,7 +46,6 @@
 #include "storage/multi_range/multisample_range.h"
 #include "storage/storage_manager.h"
 #include "storage/wave_table/wave_table.h"
-#include <algorithm>
 
 #include "dsp/oscillators/basic_waves.h"
 #include "dsp/oscillators/oscillator.h"
@@ -2456,55 +2454,8 @@ dontUseCache: {}
 					oscBuffer[i] += multiply_32x32_rshift32(uniBuf[i], sourceAmplitudeNow) << 6;
 				}
 			}
-		}
-		else if (sound.sources[s].oscType == OscType::DRUM) {
-			// Drum source plugin (the Plaits models). Renders mono q31, scaled into the osc buffer exactly like the
-			// basic oscillators (q31 sample × amplitude << 4).
-			static int32_t drumBuf[SSI_TX_BUFFER_NUM_SAMPLES] __attribute__((aligned(CACHE_LINE_SIZE)));
 
-			deluge::plugin::SourcePluginVoice* drumVoice = unisonParts[u].sources[s].drumVoice;
-			if (drumVoice == nullptr) [[unlikely]] {
-				goto instantUnassign;
-			}
-
-			// The plugin's macros, as q31 0..1, from the patcher's *final* values (not the raw preset values):
-			//  - pulse width / wave index are hybrid params: final = preset / 2, so +-2^30 full scale
-			//  - carrier feedback is a linear param: final = neutral * (0..2), preset min -> 0, max -> 2 * neutral
-			// Tone rides on pulse width, Decay on wave index, Snap on carrier feedback.
-			const int32_t macros[DELUGE_SOURCE_PLUGIN_MAX_MACROS] = {
-			    static_cast<int32_t>(std::clamp<int64_t>(
-			        static_cast<int64_t>(paramFinalValues[params::LOCAL_OSC_A_PHASE_WIDTH + s]) << 1, 0, INT32_MAX)),
-			    static_cast<int32_t>(std::clamp<int64_t>(
-			        static_cast<int64_t>(paramFinalValues[params::LOCAL_OSC_A_WAVE_INDEX + s]) + 1073741824, 0,
-			        INT32_MAX)),
-			    static_cast<int32_t>(std::clamp(
-			        static_cast<float>(paramFinalValues[params::LOCAL_CARRIER_0_FEEDBACK + s])
-			            / (2.0f * static_cast<float>(paramNeutralValues[params::LOCAL_CARRIER_0_FEEDBACK + s]))
-			            * 2147483520.0f,
-			        0.0f, 2147483520.0f)),
-			};
-
-			// phaseIncrement is cycles-per-sample in q32, which is the plugin's pitch unit.
-			bool active = drumVoice->render(macros, phaseIncrement, drumBuf, numSamples);
-			if (!active) {
-				goto instantUnassign;
-			}
-
-			int32_t sourceAmplitudeNow = sourceAmplitude << 4;
-			const int32_t amplitudeIncrementNow = amplitudeIncrement << 4;
-			for (int32_t i = 0; i < numSamples; i++) {
-				sourceAmplitudeNow += amplitudeIncrementNow;
-				const int32_t amplified = multiply_32x32_rshift32(drumBuf[i], sourceAmplitudeNow);
-				// amplitudeL/R are equal-gain unless unison stereo spread is on, so this also covers a stereo
-				// buffer that's only stereo because the other source is a stereo sample.
-				if (stereoBuffer) {
-					oscBuffer[(i << 1)] += multiply_32x32_rshift32(amplified, amplitudeL) << 2;
-					oscBuffer[(i << 1) + 1] += multiply_32x32_rshift32(amplified, amplitudeR) << 2;
-				}
-				else {
-					oscBuffer[i] += amplified;
-				}
-			}
+			// Or regular wave
 		}
 		else [[likely]] {
 			uint32_t oscSyncPosThisUnison;

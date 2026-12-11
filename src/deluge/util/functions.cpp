@@ -26,7 +26,6 @@
 #include "hid/display/display.h"
 #include "hid/encoders.h"
 #include "modulation/arpeggiator.h"
-#include "plugin/host/plugin_host.h"
 #include "processing/audio_output.h"
 #include "processing/sound/sound.h"
 #include "storage/flash_storage.h"
@@ -719,20 +718,9 @@ char const* oscTypeToString(OscType oscType) {
 	case OscType::DX7:
 		return "dx7";
 
-	case OscType::DRUM:
-		return "drum";
-
 	default:
 		__builtin_unreachable();
 	}
-}
-
-char const* drumModelToString(uint32_t model) {
-	return deluge::plugin::drumModelInfo(model).fileName;
-}
-
-uint32_t stringToDrumModel(char const* string) {
-	return deluge::plugin::drumModelForFileName(string);
 }
 
 OscType stringToOscType(char const* string) {
@@ -772,9 +760,6 @@ OscType stringToOscType(char const* string) {
 	}
 	else if (!strcmp(string, "dx7")) {
 		return OscType::DX7;
-	}
-	else if (!strcmp(string, "drum")) {
-		return OscType::DRUM;
 	}
 	else {
 		return OscType::TRIANGLE;

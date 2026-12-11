@@ -49,9 +49,6 @@ uint32_t numRecords = 0;
 std::array<DelugeFxPlugin, kNumBuiltinFxPlugins> loadedFx;
 std::array<std::array<DelugeFxParamInfo, kMaxParamsPerFxPlugin>, kNumBuiltinFxPlugins> loadedFxParams;
 std::array<bool, kNumBuiltinFxPlugins> fxSlotLoaded;
-DelugeSourcePlugin loadedSource;
-DelugeSourceModelInfo loadedSourceModels[kMaxLoadedSourceModels];
-bool sourceLoaded;
 
 // What the user is told once the UI is up, if there is anything worth telling. Static because a popup keeps the
 // pointer, and because this is written during the boot scan and read seconds later.
@@ -242,36 +239,9 @@ PluginLoadStatus bindAndInstall(const uint8_t* file, PluginLoadRecord& record) {
 		return PluginLoadStatus::loaded;
 	}
 
-	// A source plugin: today the one behind OscType::DRUM, matched by name like an FX is.
-	if (std::string_view{name} != kBuiltinDrumSourcePlugin.name) {
-		return PluginLoadStatus::unknown;
-	}
-	if (sourceLoaded) {
-		return PluginLoadStatus::duplicate;
-	}
-	record.stage = PluginLoadStage::binding;
-	if (deluge_plugin_blob_bind_source(file, image, &loadedSource, loadedSourceModels, kMaxLoadedSourceModels)
-	    != DELUGE_PLUGIN_BLOB_OK) {
-		return PluginLoadStatus::incompatible;
-	}
-	// Unlike an FX, a source plugin owns its whole menu: it may bring its own models and macro names, so only the
-	// host's own limits are checked here.
-	if (!sourcePluginFitsTheHost(loadedSource)) {
-		return PluginLoadStatus::incompatible;
-	}
-	record.stage = PluginLoadStage::revealing;
-	makeCodeVisible(image, header->imageSize);
-	record.imageAddress = reinterpret_cast<uintptr_t>(image);
-	nameTheImageForFaults(record, header->imageSize); // before the first call, so that call is attributable
-	record.stage = PluginLoadStage::running;
-	writeCanary(record.file);
-	record.checksum = selfCheck(loadedSource);
-	record.builtinChecksum = selfCheck(kBuiltinDrumSourcePlugin);
-	clearCanary();
-	record.stage = PluginLoadStage::installed;
-	sourceLoaded = true;
-	installLoadedSourcePlugin(loadedSource);
-	return PluginLoadStatus::loaded;
+	// Source plugins have no host on this branch (it went with the Plaits drums), so a source blob - e.g. a
+	// leftover plaits_drums.dlp - is refused as incompatible rather than reported as an unknown name.
+	return PluginLoadStatus::incompatible;
 }
 
 /// Read one file into SDRAM and, if everything about it checks out, put it to work. The buffer stays allocated

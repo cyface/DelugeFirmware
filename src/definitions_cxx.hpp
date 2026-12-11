@@ -366,13 +366,11 @@ enum class OscType : uint8_t {
 	WAVETABLE,
 	SAMPLE,
 	DX7,
-	DRUM,
 	INPUT_L,
 	INPUT_R,
 	INPUT_STEREO,
 };
 
-/// Which of the Mutable Instruments Plaits drum models an OscType::DRUM source plays.
 constexpr OscType kLastRingmoddableOscType = OscType::WAVETABLE;
 constexpr int32_t kNumOscTypesRingModdable = util::to_underlying(kLastRingmoddableOscType) + 1;
 constexpr int32_t kNumOscTypes = util::to_underlying(OscType::INPUT_STEREO) + 1;

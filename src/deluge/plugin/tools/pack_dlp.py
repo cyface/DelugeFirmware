@@ -16,13 +16,13 @@
 """Build a plugin kernel into a .dlp blob for the SD card (tier 2, fork issue #41).
 
     src/deluge/plugin/tools/pack_dlp.py --all --out build/plugins
-    src/deluge/plugin/tools/pack_dlp.py Drum --out /Volumes/DELUGE/PLUGINS/drum.dlp
+    src/deluge/plugin/tools/pack_dlp.py <Name> --out /Volumes/DELUGE/PLUGINS/<name>.dlp
 
 What it does, per plugin:
 
   1. asks the firmware's own descriptors what the plugin is - dump_builtin_descriptors.cpp is built
      and run so that names, param and model tables, sizes and entry-point symbols come from
-     builtin_fx.h / builtin_sources.h rather than a second copy that could drift;
+     builtin_fx.h rather than a second copy that could drift;
   2. re-checks every `sizeof` the descriptor reports by compiling a _Static_assert for the *target*,
      since the dumper ran on the development machine;
   3. cross-compiles and links the kernel with plugin.ld into a relocation-free image at address 0,

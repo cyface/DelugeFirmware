@@ -301,12 +301,6 @@ class XmlShape(unittest.TestCase):
         )
         self.assertIn('rangeTopVelocity="63"', o.to_xml("osc1", 1))
 
-    def test_drum_model_osc(self):
-        o = dp.Osc("drum", transpose=-3, drum_model="808kick")
-        self.assertIn('drumModel="808kick"', o.to_xml("osc1", 1))
-        with self.assertRaises(dp.PresetError):
-            dp.Osc("drum", drum_model="bongo")
-
     def test_kit_shape(self):
         k = dp.Kit()
         k.drum("KICK").osc1.set_sample("SAMPLES/k.wav")

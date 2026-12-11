@@ -24,7 +24,6 @@
 #include "model/voice/voice.h"
 #include "model/voice/voice_sample.h"
 #include "playback/playback_handler.h"
-#include "plugin/host/plugin_host.h"
 #include "processing/engines/audio_engine.h"
 #include "processing/live/live_pitch_shifter.h"
 #include "processing/source.h"
@@ -85,22 +84,6 @@ bool VoiceUnisonPartSource::noteOn(Voice* voice, Source* source, VoiceSamplePlay
 
 		dxVoice->init(*patch, voice->noteCodeAfterArpeggiation, velocity);
 	}
-	else if (synthMode != SynthMode::FM && source->oscType == OscType::DRUM) [[unlikely]] {
-		if (drumVoice == nullptr) {
-			drumVoice = deluge::plugin::SourcePluginVoice::solicit(deluge::plugin::drumSourcePlugin());
-			if (drumVoice == nullptr) {
-				return false;
-			}
-			drumVoice->init(source->drumModel, velocity);
-		}
-		else if (drumVoice->model() != source->drumModel) {
-			drumVoice->init(source->drumModel, velocity);
-		}
-		else {
-			// Restarting a voice that's still ringing - hit it again rather than resetting it
-			drumVoice->retrigger(velocity);
-		}
-	}
 	else {
 		if (oscRetriggerPhase != 0xFFFFFFFF) {
 			oscPos = getOscInitialPhaseForZero(source->oscType) + oscRetriggerPhase;
@@ -128,11 +111,6 @@ void VoiceUnisonPartSource::unassign(bool deletingSong) {
 	if (dxVoice != nullptr) {
 		dxEngine->dxVoiceUnassigned(dxVoice);
 		dxVoice = nullptr;
-	}
-
-	if (drumVoice != nullptr) {
-		deluge::plugin::SourcePluginVoice::release(drumVoice);
-		drumVoice = nullptr;
 	}
 
 	if (livePitchShifter != nullptr) {

@@ -29,9 +29,6 @@ class Voice;
 class VoiceSample;
 class LivePitchShifter;
 class DxVoice;
-namespace deluge::plugin {
-class SourcePluginVoice;
-}
 
 class VoiceUnisonPartSource {
 public:
@@ -53,5 +50,4 @@ public:
 	VoiceSample* voiceSample = nullptr;
 	LivePitchShifter* livePitchShifter = nullptr;
 	gsl::owner<DxVoice*> dxVoice = nullptr;
-	deluge::plugin::SourcePluginVoice* drumVoice = nullptr; // OscType::DRUM: one voice of the drum source plugin
 };

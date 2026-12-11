@@ -11,8 +11,7 @@ v1.3.0 release plus later work (the `v1.3.0` tag itself sits on `release/1.3`, n
 
 | Feature | What it does | Toggle | Source branch(es) |
 |---|---|---|---|
-| Plugin system | Fixed plugin interface for insert FX and sound sources (`src/deluge/plugin/`). `.dlp` plugin files in `PLUGINS/` on the card load at boot; a misbehaving plugin is identified, BACK at power-on boots without plugins; Settings > Plugins status page. FX side is dormant (no FX registered). | — | `feature/plugin-architecture`, `feature/fx-plugin-param-bank`, `feature/plugin-loader` |
-| Plaits drum models | Oscillator type DRUM (808/909 kick, snare, hi-hats, cymbal) as a source plugin, with Model/Tone/Decay/Snap menus. Example kits in `contrib/plaits_drums`. | — | `plaits-drum-models`, `feature/plaits-drums-plugin` |
+| Plugin system | Fixed plugin interface for insert FX (`src/deluge/plugin/`; the ABI also defines source plugins, but their host side went with the Plaits drums). `.dlp` plugin files in `PLUGINS/` on the card load at boot; a misbehaving plugin is identified, BACK at power-on boots without plugins; Settings > Plugins status page. Dormant: no FX registered and no source plugins, so nothing loads yet. | — | `feature/plugin-architecture`, `feature/fx-plugin-param-bank`, `feature/plugin-loader` |
 | Chord library keyboard | Chord sets from `CHORDS/*.XML` (Default, Jazz, Progressions in `contrib/sd_card/CHORDS`), control column with lead mode and octave pads, split mode (degree chords + fourths grid), in-key roots, follows key changes. | — | `feature/jazz-chord-library`, `feature/chord-library-control-column`, `feature/chord-library-shared-table`, `feature/chord-library-split` |
 | Battery level | Fixes 100% while plugged in, recalibrates the scale, ignores the boot transient. | — | `claude/battery-level-global-settings-w1nrjl` |
 | Unarmed clip brightness | Grid view brightness for unarmed clips: Dim / Medium / Bright. | Grid Unarmed Clip Brightness | `fix/grid-unarmed-clip-brightness` |
@@ -41,13 +40,14 @@ v1.3.0 release plus later work (the `v1.3.0` tag itself sits on `release/1.3`, n
 ## Tooling and docs (never for upstream)
 
 - **Skills** (`.claude/skills/`): `deluge-flash` (chainload + `hw_*` hardware probes incl. `hw_push_bin.py` for writing a bin to the card over USB), `deluge-preset-xml`, `deluge-sd-backup`.
-- **Contrib**: rows sidecar web app (`contrib/rows_sidecar`), `contrib/usb_midi_stress/smsysex_pipeline_stress.py`, Plaits example kits, chord set XMLs; `scripts/export_chord_libraries.py`.
+- **Contrib**: rows sidecar web app (`contrib/rows_sidecar`), `contrib/usb_midi_stress/smsysex_pipeline_stress.py`, chord set XMLs; `scripts/export_chord_libraries.py`.
 - **Unit tests**: chord library mock; chord tests updated for the larger chord capacity.
 - **CI**: on forks the website format check fails instead of running autofix.ci.
-- **Docs**: `CLAUDE.md`, this file, `docs/audio-clips-and-looping.md`, `docs/dev/authoring_kits_and_songs.md`, design notes for the rows sidecar, `docs/website-docs-plan.md`, drum model website/menu pages.
+- **Docs**: `CLAUDE.md`, this file, `docs/audio-clips-and-looping.md`, `docs/dev/authoring_kits_and_songs.md`, design notes for the rows sidecar, `docs/website-docs-plan.md`.
 
 ## Parked on a branch (removed from local-fixes)
 
+- **Plaits drum models** (oscillator type DRUM, community feature Drum Models, the source-plugin host side, `contrib/plaits_drums` kits) — on `plaits-drum-models` @ `d4d825982`, plus the source-plugin port `82b9c2dc8` (merged as `2c91a8345`; no branch of its own, reachable through `feature/plugin-loader`). Removed 2026-12-10 rather than ported onto the oscillator-type menu and synth-mode code that upstream main rewrote after `1dfc5839c`. Consequences: presets and kits saved with `type="drum"` now load as a triangle wave, and saving them again writes `triangle`, so the drum model is lost for good; a leftover `PLUGINS/plaits_drums.dlp` on the card is refused as "incompatible" at boot (delete it). `feature/plugin-loader` still contains all of it, so re-merging that branch brings the drums back (keep the deletions). To restore: revert the removal commit ("Remove the Plaits drum models"), then port it onto upstream's new `osc/type.h` and `synth_mode` code.
 - **Drum velocity layers** (community feature Drum Velocity Layers, `rangeTopVelocity` on kit-drum sample ranges) — on `feature/drum-velocity-layers` @ `8ffd7c94a`. Removed 2026-12-10 in favour of upstream's velocity layers / round-robin variants (#4996), which use a different XML format. To restore: revert the removal commit ("Remove local drum velocity layers in favour of upstream #4996").
 - **Tape saturation** (insert FX, v2 with Head Bump) — on `feature/plugin-architecture` @ `9121e796d`. Removed 2026-10-28 (`70af7b965`). To restore: revert that commit (re-merging the branch won't bring it back).
 

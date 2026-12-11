@@ -17,12 +17,9 @@
 
 #include "plugin/host/plugin_host.h"
 #include "hid/display/display.h"
-#include "memory/memory_allocator_interface.h"
 #include "modulation/params/param_set.h"
 #include "util/functions.h"
-#include <algorithm>
 #include <cmath>
-#include <new>
 #include <utility>
 
 namespace deluge::plugin {
@@ -43,7 +40,7 @@ namespace {
 	return exp2f(x);
 }
 
-// Float sine table for source kernels (Plaits' lut_sine layout), filled on first use.
+// Float sine table the host API lends kernels (Plaits' lut_sine layout), filled before any kernel first runs.
 float sineLut[DELUGE_PLUGIN_SINE_LUT_SIZE + 1];
 bool sineLutReady = false;
 
@@ -81,75 +78,20 @@ std::string_view displayName(const DelugePluginName& name) {
 	return display->haveOLED() ? name.name : name.shortName;
 }
 
-// ---- source plugins ------------------------------------------------------------------------------------------
+// ---- active descriptors ------------------------------------------------------------------------------------------
 
 namespace {
 // Which descriptor each consumer sees. They start as the built-ins and are only ever moved by the boot-time scan
 // of PLUGINS/ (plugin_loader.cpp), before any voice or FX chain has read them.
-const DelugeSourcePlugin* activeDrumPlugin = &kBuiltinDrumSourcePlugin;
 std::array<const DelugeFxPlugin*, kNumBuiltinFxPlugins> activeFxPlugins = kBuiltinFxPlugins;
 } // namespace
-
-const DelugeSourcePlugin& drumSourcePlugin() {
-	return *activeDrumPlugin;
-}
 
 const DelugeFxPlugin& activeFxPlugin(uint32_t index) {
 	return *activeFxPlugins[index];
 }
 
-void installLoadedSourcePlugin(const DelugeSourcePlugin& plugin) {
-	activeDrumPlugin = &plugin;
-}
-
 void installLoadedFxPlugin(uint32_t index, const DelugeFxPlugin& plugin) {
 	activeFxPlugins[index] = &plugin;
-}
-
-uint32_t drumModelForFileName(std::string_view fileName) {
-	const DelugeSourcePlugin& plugin = drumSourcePlugin();
-	for (uint32_t i = 0; i < plugin.numModels; i++) {
-		if (fileName == plugin.modelInfo[i].fileName) {
-			return i;
-		}
-	}
-	return 0;
-}
-
-namespace {
-// Working memory lent to every source-plugin render call. Rendering happens on the audio thread only.
-alignas(CACHE_LINE_SIZE) uint8_t sourcePluginScratch[kSourcePluginMaxScratchBytes];
-
-int32_t accentFromVelocity(uint8_t velocity) {
-	return static_cast<int32_t>(std::min<uint32_t>(velocity, 127) * (0x7FFFFFFFu / 127u));
-}
-} // namespace
-
-SourcePluginVoice* SourcePluginVoice::solicit(const DelugeSourcePlugin& plugin) {
-	ensureSineLut();
-	void* memory = allocMaxSpeed(sizeof(SourcePluginVoice) + plugin.voiceStateSize);
-	if (memory == nullptr) {
-		return nullptr;
-	}
-	return new (memory) SourcePluginVoice(plugin);
-}
-
-void SourcePluginVoice::release(SourcePluginVoice* voice) {
-	delugeDealloc(voice);
-}
-
-void SourcePluginVoice::init(uint32_t model, uint8_t velocity) {
-	model_ = model;
-	plugin_->init(state(), model, static_cast<uint32_t>(getNoise()));
-	plugin_->trigger(state(), accentFromVelocity(velocity));
-}
-
-void SourcePluginVoice::retrigger(uint8_t velocity) {
-	plugin_->trigger(state(), accentFromVelocity(velocity));
-}
-
-bool SourcePluginVoice::render(const int32_t* macros, uint32_t phaseIncrement, int32_t* out, uint32_t numSamples) {
-	return plugin_->render(&kHostApi, state(), macros, phaseIncrement, out, numSamples, sourcePluginScratch) != 0;
 }
 
 // ---- insert FX -----------------------------------------------------------------------------------------------
@@ -162,6 +104,7 @@ std::array<FxPluginSlot, sizeof...(I)> makeSlots(std::index_sequence<I...>) {
 } // namespace
 
 FxPluginChain::FxPluginChain() : slots_(makeSlots(std::make_index_sequence<kNumBuiltinFxPlugins>{})) {
+	ensureSineLut();
 }
 
 void FxPluginChain::process(std::span<StereoSample> buffer, UnpatchedParamSet& unpatched, uint32_t levelShift) {
@@ -181,8 +124,7 @@ void FxPluginChain::process(std::span<StereoSample> buffer, UnpatchedParamSet& u
 // ---- self-check ----------------------------------------------------------------------------------------------
 
 namespace {
-// One block is enough to tell two kernels apart: every model here runs its excitation, its filters and its
-// overdrive within the first few dozen samples.
+// One block is enough to tell two kernels apart: an FX kernel works on every sample of the test signal it is fed.
 constexpr uint32_t kSelfCheckFrames = 64;
 constexpr uint32_t kSelfCheckStateBytes = 1024;
 
@@ -202,6 +144,7 @@ uint32_t selfCheck(const DelugeFxPlugin& plugin) {
 	    || plugin.numParams > kMaxParamsPerFxPlugin) {
 		return 0;
 	}
+	ensureSineLut();
 	alignas(8) uint8_t state[kSelfCheckStateBytes];
 	DelugePluginStereoSample buffer[kSelfCheckFrames];
 	uint32_t seed = 0x01234567u;
@@ -221,24 +164,6 @@ uint32_t selfCheck(const DelugeFxPlugin& plugin) {
 		checksum = fold(fold(checksum, buffer[i].l), buffer[i].r);
 	}
 	return checksum != 0 ? checksum : 1u; // 0 is reserved for "did not run"
-}
-
-uint32_t selfCheck(const DelugeSourcePlugin& plugin) {
-	if (!sourcePluginFitsTheHost(plugin) || plugin.voiceStateSize > kSelfCheckStateBytes) {
-		return 0;
-	}
-	ensureSineLut();
-	alignas(8) uint8_t state[kSelfCheckStateBytes];
-	int32_t out[kSelfCheckFrames];
-	int32_t macros[DELUGE_SOURCE_PLUGIN_MAX_MACROS] = {0x40000000, 0x40000000, 0x40000000};
-	plugin.init(state, 0, 0x9E3779B9u); // model 0, a fixed noise seed: the run has to repeat exactly
-	plugin.trigger(state, 0x60000000);
-	plugin.render(&kHostApi, state, macros, 0x00100000u, out, kSelfCheckFrames, sourcePluginScratch);
-	uint32_t checksum = 0;
-	for (uint32_t i = 0; i < kSelfCheckFrames; i++) {
-		checksum = fold(checksum, out[i]);
-	}
-	return checksum != 0 ? checksum : 1u;
 }
 
 void FxPluginSlot::process(std::span<StereoSample> buffer, const int32_t* params, bool enabled, uint32_t levelShift) {

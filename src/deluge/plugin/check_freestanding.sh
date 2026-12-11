@@ -19,7 +19,15 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
 kernels=("$@")
-[ ${#kernels[@]} -gt 0 ] || kernels=("$HERE"/fx/*.c "$HERE"/source/*.c)
+if [ ${#kernels[@]} -eq 0 ]; then
+	shopt -s nullglob
+	kernels=("$HERE"/fx/*.c "$HERE"/source/*.c)
+	shopt -u nullglob
+	if [ ${#kernels[@]} -eq 0 ]; then
+		echo "no plugin kernels to check"
+		exit 0
+	fi
+fi
 
 status=0
 for src in "${kernels[@]}"; do

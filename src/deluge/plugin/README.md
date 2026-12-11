@@ -6,20 +6,19 @@ position-independent blob loaded from the SD card into SDRAM (the tier-2 loader 
 spike). Tier 1 is only the internal contract; nothing here loads code at runtime yet.
 
 Two kinds of plugin exist: **insert FX** (`DelugeFxPlugin`, stereo in-place render at the end of the
-distortion stage) and **source plugins** (`DelugeSourcePlugin`, a per-voice oscillator the Deluge plays
-as `OscType::DRUM`).
+distortion stage) and **source plugins** (`DelugeSourcePlugin`, a per-voice oscillator). The ABI and the
+.dlp format still define source plugins, but `local-fixes` has no host side for them: it went with the Plaits
+drums (`OscType::DRUM`), removed on 2026-12-10. See [Source plugins](#source-plugins).
 
 ```
 plugin/plugin_abi.h            the ABI: host API table, FX context, param info, both plugin descriptors (C, freestanding)
 plugin/plugin_blob.h           the .dlp container: header/table layout, validation, and binding a file to the above
 plugin/plugin.ld               links a kernel into one relocation-free image (.text + .rodata) at address 0
 plugin/fx/<name>.{h,c}         insert-FX kernels - plain C, no globals/statics/libc, firmware only via the API table
-plugin/source/<name>.{h,c}     source kernels, same rules (plaits_drums = the Plaits drum models; README.md there)
 plugin/host/builtin_fx.h       constexpr descriptors (incl. param tables) for the FX kernels compiled in
-plugin/host/builtin_sources.h  constexpr descriptor (incl. model + macro-name tables) for the source kernel compiled in
 plugin/host/fx_plugin_bank.h   the FX registry: assigns each plugin its slots in the shared param bank, and the
                                constexpr lookups everything else derives names/defaults from
-plugin/host/plugin_host.*      the firmware's API table, FxPluginSlot / FxPluginChain, SourcePluginVoice, and
+plugin/host/plugin_host.*      the firmware's API table, FxPluginSlot / FxPluginChain, and
                                which descriptor is active (built-in, or one loaded from the card)
 plugin/host/plugin_loader.*    the boot-time PLUGINS/ scan: read, validate, place in SDRAM, swap in for a built-in
 plugin/check_freestanding.sh   builds each kernel as a blob would be and fails on any contract breach
@@ -128,7 +127,7 @@ DBT_NO_SYNC=1 ./dbt exec 'python3 src/deluge/plugin/tools/push_dlp.py build/plug
 which writes them into `PLUGINS/` over the firmware's sysex file protocol and reads each back to
 check it arrived intact. They are picked up by the next boot.
 
-The packer takes the plugin's names, tables and sizes from the *firmware's own* `builtin_*.h` descriptors
+The packer takes the plugin's names, tables and sizes from the *firmware's own* `builtin_fx.h` descriptors
 (via `dump_builtin_descriptors`, where each entry-point symbol name is `static_assert`ed to be the function the
 descriptor points at), re-checks every `sizeof` by compiling a `_Static_assert` for the target, links the kernel
 with `plugin.ld`, refuses any import or leftover relocation, and then reads the finished file back through
@@ -165,7 +164,7 @@ type - needs the registry to become dynamic, which is step 4 of the issue.
 
 Code from the card can crash the Deluge, so the failure cases are part of the feature:
 
-- **Settings > Plugins** lists every file the scan saw and what became of it (`Drum: loaded`,
+- **Settings > Plugins** lists every file the scan saw and what became of it (`Tape: loaded`,
   `x.dlp: wrong ABI`). Nothing else in the firmware tells you whether the plugin you copied on is the one making
   the sound.
 - **A refusal is announced**, a few seconds after boot once the UI exists: a popup naming the file that did not
@@ -180,7 +179,7 @@ Code from the card can crash the Deluge, so the failure cases are part of the fe
 - **Fault attribution**: the loader registers each plugin's address range with the fault handler, so a fault
   inside plugin code is drawn on the pads in red (the handler used to discard the address entirely - it is not in
   the firmware's `.text`) and, once the Deluge has finished booting, the display names the plugin
-  (`Error: PLUG Drum`).
+  (`Error: PLUG Tape`).
 
 Two dormant firmware bugs surfaced while testing this, both fixed on this branch: `l1_cache_operation.s` was
 linked at VMA 0, so `L1_I_CacheFlushAll()` - which the loader needs - hard-faulted; and undefined-instruction
@@ -204,7 +203,8 @@ plain lookup, and matches the use case: the card's plugin set changes between bo
 
 ## Towards tier 2 (a blob loaded from the card) - what the pilots taught
 
-The drums were ported with the loader in mind, so the remaining gap is known:
+The drums (since removed from `local-fixes`) were ported with the loader in mind, and what that port taught is
+what tier 2 needed:
 
 - **Descriptors must come from data, not code.** A blob cannot carry `kPlaitsDrums` as-is: its string
   and function pointers are absolute addresses. That is what `plugin_blob.h` is: the same fields with names as
@@ -241,6 +241,10 @@ load by name. Nothing to touch in `param.cpp`, `menus.cpp`, `automation_view.cpp
 
 ## Source plugins
 
+**Removed from `local-fixes` on 2026-12-10**, together with the Plaits drums, its only user. The loader now
+refuses a source blob. What follows is how it worked; the code is commit `82b9c2dc8` (merged into `local-fixes`
+as `2c91a8345`), on top of `plaits-drum-models`.
+
 A source plugin is one oscillator type with a list of **models** and up to three **macros**. The
 Deluge shows the models as the `Osc* drum model` menu and saves the choice by the model's
 `fileName` (`<osc1 type="drum" drumModel="808kick">`); the macros ride on the source's otherwise
@@ -257,10 +261,10 @@ like a basic oscillator.
 
 ## Reference plugins
 
-`source/plaits_drums.c` is the source-plugin pilot: the six Plaits drum models moved here from
-`dsp/drums/` (C++) as plain C, bit-exact against the C++ they replace (native harness, all six
-models, 96 000 random blocks, 0 mismatches). 8.9 KB of position-independent Thumb-2 plus 36 bytes
-of `.rodata` as a blob.
+`source/plaits_drums.c` was the source-plugin pilot (removed from `local-fixes` on 2026-12-10; see
+[Source plugins](#source-plugins)): the six Plaits drum models moved from `dsp/drums/` (C++) to plain C,
+bit-exact against the C++ they replaced (native harness, all six models, 96 000 random blocks, 0 mismatches).
+8.9 KB of position-independent Thumb-2 plus 36 bytes of `.rodata` as a blob.
 
 No insert FX is registered on `local-fixes`. The reference FX kernel, tape saturation
 (`fx/tape_saturation.c`), lives on `feature/plugin-architecture`; the FX plumbing here (param bank,

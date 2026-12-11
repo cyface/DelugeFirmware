@@ -16,7 +16,6 @@ Files here:
 - `verify_in_emulator.py` - loads a preset in DelugEmu through the emulator's Python library.
 - `test_deluge_preset.py`, `test_verify_in_emulator.py` - `python3 -m unittest discover` in this
   directory.
-- `examples/plaits_drums_kit.py` - synth-drum kit from the Plaits drum models (fork only).
 - `examples/sample_kit_velocity_ladder.py` - sample kit with velocity layers + humanisation.
 - `examples/multisample_piano_crossfade.py` - multisample synth, single layer and a
   two-oscillator velocity crossfade, with the patcher sweep printed.
@@ -174,7 +173,6 @@ harder (this shipped once; sort layers by measured level before assigning bands)
 
 | Attribute / feature | Community toggle | On stock firmware |
 |---|---|---|
-| `<osc1 type="drum" drumModel="808kick\|808snare\|hihat\|909kick\|909snare\|hihat2">` (Plaits drum models, #31) | Drum Models | `stringToOscType("drum")` falls back to TRIANGLE: loads, plays a triangle wave. Silent fallback. |
 | `rangeTopVelocity` on kit-drum `<sampleRange>` (velocity layers) | Drum Velocity Layers | **Not silent.** Unknown name -> every range keeps topNote 32767 -> duplicate-bound check -> `FILE_CORRUPTED`, shown as "SD card error" (the loader's `if (!fileSuccess)` inverts the FRESULT). On the fork with the toggle OFF the row plays only the layer covering note 60. |
 | `tapeSaturation` in `<defaultParams>` | Tape saturation FX | Unknown attribute, skipped. Silent. |
 | `CHORDS/*.XML` chord sets | Chord library sets | Separate files; ignored. |

@@ -110,7 +110,7 @@ typedef struct {
 } DelugeFxPlugin;
 
 /* ----------------------------------------------------------------------------------------------------------------
- * Source plugins: an oscillator type (OscType::DRUM today) whose per-voice DSP is a plugin kernel. The host owns
+ * Source plugins: an oscillator type whose per-voice DSP is a plugin kernel. The host owns
  * one state block per voice (per unison part), triggers it on note-on, and asks it for mono q31 blocks until the
  * kernel reports the voice has finished. The kernel offers a list of models (the Deluge shows them as a menu and
  * saves the chosen one by its fileName) and up to DELUGE_SOURCE_PLUGIN_MAX_MACROS macro controls that the host
